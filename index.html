@@ -391,7 +391,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v27 ロゴ配置・読込修正版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v29 サミット追加版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -420,6 +420,11 @@
         <option value="lotus">lotus</option>
         <option value="bind">bind</option>
         <option value="icebox">icebox</option>
+        <option value="fracture">fracture</option>
+        <option value="pearl">pearl</option>
+        <option value="abyss">abyss</option>
+        <option value="corrode">corrode</option>
+        <option value="summit">summit</option>
       </select>
     </div>
 
@@ -545,7 +550,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v27";
+    const STORAGE_KEY = "val_result_clean_v29";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret";
     
     let loadedTeamsData = [];
@@ -561,7 +566,6 @@
       document.head.appendChild(style);
     }
 
-    // Googleドライブ等の共有URLを直接表示可能な画像URLに変換
     function formatLogoUrl(rawUrl) {
       if (!rawUrl) return "";
       const url = rawUrl.trim();
@@ -575,7 +579,6 @@
       return `images/${url}`;
     }
 
-    // Googleドライブ画像のフォールバック
     function handleLogoError(img) {
       const driveId = img.dataset.driveId;
       const attempt = parseInt(img.dataset.attempt || "0", 10);
@@ -951,7 +954,6 @@
             const teamName = cols[0] || "";
             if (!teamName) return;
 
-            // URL（httpから始まる列）をロゴとして自動検出し、その次の列以降を選手名として読み込む
             let logoIdx = -1;
             for (let i = 1; i < cols.length; i++) {
               if (cols[i].startsWith('http://') || cols[i].startsWith('https://')) {
