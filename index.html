@@ -391,7 +391,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v29 サミット追加版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v30 PMS修正版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -550,7 +550,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v29";
+    const STORAGE_KEY = "val_result_clean_v30";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
@@ -671,7 +671,7 @@
               ${createAgentSelectHTML(id, defAgent)}
               <div class="ctrl-grid" style="margin-top:4px;">
                 <div><div class="lbl-sm">KD</div><input type="text" id="kda-${id}" value="${i===1?'23 / 13':'5 / 16'}" oninput="onUserEdit()"></div>
-                <div><div class="lbl-sm">PMS</div><input type="number" id="acs-${id}" value="${i===1?'340':'104'}" oninput="onUserEdit()"></div>
+                <div><div class="lbl-sm">PMS</div><input type="number" id="pms-${id}" value="${i===1?'340':'104'}" oninput="onUserEdit()"></div>
                 <div><div class="lbl-sm">FK ${i===1?'(MVP)':'(-)'}</div><input type="number" id="fk-${id}" value="${i===1?'5':'0'}" ${i>1?'disabled':''} oninput="onUserEdit()"></div>
               </div>
             </div>`;
@@ -810,9 +810,9 @@
           const playerName = nameEl ? nameEl.value : `Player ${i}`;
           const agent = document.getElementById(`agent-${id}`).value;
           const kda = document.getElementById(`kda-${id}`).value;
-          const acs = document.getElementById(`pms-${id}`).value;
+          const pms = document.getElementById(`pms-${id}`).value;
           const fk = document.getElementById(`fk-${id}`).value;
-          payload.players[id] = { playerName, agent, kda, acs, fk };
+          payload.players[id] = { playerName, agent, kda, pms, fk };
         });
       }
       return payload;
@@ -879,6 +879,7 @@
         Object.keys(data.players).forEach(id => {
           const p = data.players[id];
           const isMvp = id.endsWith('-1');
+          const pmsVal = p.pms !== undefined ? p.pms : (p.acs || '');
 
           const nameEl = document.getElementById(`name-input-${id}`);
           if (nameEl && (isSelf || document.activeElement !== nameEl) && nameEl.value !== p.playerName) {
@@ -896,8 +897,8 @@
           }
 
           const pmsEl = document.getElementById(`pms-${id}`);
-          if (pmsEl && (isSelf || document.activeElement !== pmsEl) && pmsEl.value !== p.pms) {
-            pmsEl.value = p.pms;
+          if (pmsEl && (isSelf || document.activeElement !== pmsEl) && pmsEl.value !== pmsVal) {
+            pmsEl.value = pmsVal;
           }
 
           if (isMvp) {
@@ -914,7 +915,7 @@
           if (kdaDisp) kdaDisp.innerText = p.kda;
 
           const pmsDisp = document.getElementById(`pms-disp-${id}`);
-          if (pmsDisp) pmsDisp.innerText = p.pms;
+          if (pmsDisp) pmsDisp.innerText = pmsVal;
 
           if (isMvp) {
             const fkDisp = document.getElementById(`fk-disp-${id}`);
