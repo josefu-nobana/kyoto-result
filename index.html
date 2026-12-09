@@ -190,16 +190,17 @@
       filter: drop-shadow(0 3px 8px rgba(0,0,0,0.9));
     }
 
+    /* 中央ラベル（左右の数値と高さ42px・間隔12px・開始位置189pxで完全一致） */
     .center-metrics {
       position: absolute;
       left: 50%;
-      top: 155px;
+      top: 189px;
       transform: translateX(-50%);
       width: 240px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
+      gap: 12px;
       z-index: 5;
       text-align: center;
     }
@@ -210,7 +211,11 @@
       letter-spacing: 2.5px;
       text-transform: uppercase;
       background: transparent;
-      padding: 4px 16px;
+      height: 42px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       border-radius: 3px;
       text-shadow: 0 2px 8px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.95);
     }
@@ -262,7 +267,7 @@
       display: flex;
       flex-direction: column;
       margin: 0 35px;
-      gap: 8px;
+      gap: 14px;
     }
     .mvp-card.blue .mvp-info { align-items: flex-start; }
     .mvp-card.red .mvp-info { align-items: flex-end; text-align: right; }
@@ -271,7 +276,9 @@
       font-size: 28px;
       font-weight: bold;
       color: #00d2ff;
-      margin-bottom: 6px;
+      height: 34px;
+      display: flex;
+      align-items: center;
       text-shadow: 0 3px 8px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.95);
     }
     .mvp-card.red .player-name-mvp { color: #ff5252; }
@@ -391,7 +398,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v30 PMS修正版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v31 ライン調整版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -550,7 +557,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v30";
+    const STORAGE_KEY = "val_result_clean_v31";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
