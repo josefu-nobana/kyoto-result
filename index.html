@@ -486,7 +486,7 @@
             <div id="name-disp-blue-1" class="player-name-mvp">Player 1</div>
             <div class="mvp-stats">
               <div id="kda-disp-blue-1" class="stat-val-mvp">23 / 13</div>
-              <div id="acs-disp-blue-1" class="stat-val-mvp">340</div>
+              <div id="pms-disp-blue-1" class="stat-val-mvp">340</div>
               <div id="fk-disp-blue-1" class="stat-val-mvp">5</div>
             </div>
           </div>
@@ -502,7 +502,7 @@
             <div id="name-disp-red-1" class="player-name-mvp">Player 1</div>
             <div class="mvp-stats" style="align-items: flex-end;">
               <div id="kda-disp-red-1" class="stat-val-mvp">20 / 9</div>
-              <div id="acs-disp-red-1" class="stat-val-mvp">261</div>
+              <div id="pms-disp-red-1" class="stat-val-mvp">261</div>
               <div id="fk-disp-red-1" class="stat-val-mvp">1</div>
             </div>
           </div>
@@ -660,7 +660,7 @@
           const id = `${side}-${i}`;
           const defAgent = i === 1 ? (side === 'blue' ? 'jett' : 'omen') : (side === 'blue' ? 'sova' : 'neon');
           const defName = `Player ${i}`;
-          const roleText = i === 1 ? '👑 MVP (KD/ACS/FK)' : `メンバー ${i} (KD/ACS)`;
+          const roleText = i === 1 ? '👑 MVP (KD/PMS/FK)' : `メンバー ${i} (KD/PMS)`;
 
           ctrl.innerHTML += `
             <div class="ctrl-row">
@@ -671,7 +671,7 @@
               ${createAgentSelectHTML(id, defAgent)}
               <div class="ctrl-grid" style="margin-top:4px;">
                 <div><div class="lbl-sm">KD</div><input type="text" id="kda-${id}" value="${i===1?'23 / 13':'5 / 16'}" oninput="onUserEdit()"></div>
-                <div><div class="lbl-sm">ACS</div><input type="number" id="acs-${id}" value="${i===1?'340':'104'}" oninput="onUserEdit()"></div>
+                <div><div class="lbl-sm">PMS</div><input type="number" id="acs-${id}" value="${i===1?'340':'104'}" oninput="onUserEdit()"></div>
                 <div><div class="lbl-sm">FK ${i===1?'(MVP)':'(-)'}</div><input type="number" id="fk-${id}" value="${i===1?'5':'0'}" ${i>1?'disabled':''} oninput="onUserEdit()"></div>
               </div>
             </div>`;
@@ -685,7 +685,7 @@
                     <div id="name-disp-${id}" class="player-name-member">${defName}</div>
                     <div class="member-stats">
                       <div id="kda-disp-${id}" class="stat-val-member">5 / 16</div>
-                      <div id="acs-disp-${id}" class="stat-val-member">104</div>
+                      <div id="pms-disp-${id}" class="stat-val-member">104</div>
                     </div>
                   </div>
                 </div>`;
@@ -696,7 +696,7 @@
                     <div id="name-disp-${id}" class="player-name-member">${defName}</div>
                     <div class="member-stats" style="align-items: flex-end;">
                       <div id="kda-disp-${id}" class="stat-val-member">5 / 16</div>
-                      <div id="acs-disp-${id}" class="stat-val-member">104</div>
+                      <div id="pms-disp-${id}" class="stat-val-member">104</div>
                     </div>
                   </div>
                   <img id="img-${id}" class="member-avatar" src="images/${defAgent}.png" alt="agent" onerror="handleImgError(this, '${defAgent}')">
@@ -810,7 +810,7 @@
           const playerName = nameEl ? nameEl.value : `Player ${i}`;
           const agent = document.getElementById(`agent-${id}`).value;
           const kda = document.getElementById(`kda-${id}`).value;
-          const acs = document.getElementById(`acs-${id}`).value;
+          const acs = document.getElementById(`pms-${id}`).value;
           const fk = document.getElementById(`fk-${id}`).value;
           payload.players[id] = { playerName, agent, kda, acs, fk };
         });
@@ -895,9 +895,9 @@
             kdaEl.value = p.kda;
           }
 
-          const acsEl = document.getElementById(`acs-${id}`);
-          if (acsEl && (isSelf || document.activeElement !== acsEl) && acsEl.value !== p.acs) {
-            acsEl.value = p.acs;
+          const pmsEl = document.getElementById(`pms-${id}`);
+          if (pmsEl && (isSelf || document.activeElement !== pmsEl) && pmsEl.value !== p.pms) {
+            pmsEl.value = p.pms;
           }
 
           if (isMvp) {
@@ -913,8 +913,8 @@
           const kdaDisp = document.getElementById(`kda-disp-${id}`);
           if (kdaDisp) kdaDisp.innerText = p.kda;
 
-          const acsDisp = document.getElementById(`acs-disp-${id}`);
-          if (acsDisp) acsDisp.innerText = p.acs;
+          const pmsDisp = document.getElementById(`pms-disp-${id}`);
+          if (pmsDisp) pmsDisp.innerText = p.pms;
 
           if (isMvp) {
             const fkDisp = document.getElementById(`fk-disp-${id}`);
