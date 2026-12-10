@@ -83,6 +83,7 @@
       border-left: 3px solid rgba(255,255,255,0.2);
     }
     .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+    .ctrl-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lbl-sm { font-size: 10px; color: #aaa; }
 
     input, select {
@@ -179,8 +180,11 @@
       color: #fff;
       text-shadow: 0 3px 10px rgba(0,0,0,0.95), 0 0 18px rgba(0,0,0,0.9);
     }
-    .team-title.blue { justify-content: flex-end; padding-right: 90px; border-bottom: 5px solid #00b4d8; }
-    .team-title.red { justify-content: flex-start; padding-left: 90px; border-bottom: 5px solid #ff4655; }
+    .team-title.blue { justify-content: flex-end; padding-right: 60px; border-bottom: 5px solid #00b4d8; }
+    .team-title.red { justify-content: flex-start; padding-left: 60px; border-bottom: 5px solid #ff4655; }
+
+    .team-score.blue { margin-left: 14px; }
+    .team-score.red { margin-right: 14px; }
 
     .team-header-logo {
       width: 74px;
@@ -398,7 +402,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v31 ライン調整版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v32 ラウンド数追加版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -442,6 +446,11 @@
       </select>
       <div class="lbl-sm">チーム名</div>
       <input type="text" id="team-blue-name" value="東京TECH B" oninput="onUserEdit()">
+      <div class="lbl-sm">取得ラウンド数（直接入力 または 選択）</div>
+      <div class="ctrl-grid-2">
+        <input type="text" id="team-blue-score" value="13" placeholder="手入力" oninput="onScoreInput('blue')">
+        <select id="select-blue-score" onchange="onScoreSelect('blue')"></select>
+      </div>
       <div class="lbl-sm">チームロゴURL またはファイル名（チーム名の左側に表示）</div>
       <input type="text" id="team-blue-logo" value="" oninput="onUserEdit()">
     </div>
@@ -454,6 +463,11 @@
       </select>
       <div class="lbl-sm">チーム名</div>
       <input type="text" id="team-red-name" value="名古屋TECH B" oninput="onUserEdit()">
+      <div class="lbl-sm">取得ラウンド数（直接入力 または 選択）</div>
+      <div class="ctrl-grid-2">
+        <input type="text" id="team-red-score" value="9" placeholder="手入力" oninput="onScoreInput('red')">
+        <select id="select-red-score" onchange="onScoreSelect('red')"></select>
+      </div>
       <div class="lbl-sm">チームロゴURL またはファイル名（チーム名の右側に表示）</div>
       <input type="text" id="team-red-logo" value="" oninput="onUserEdit()">
     </div>
@@ -463,13 +477,15 @@
   <div id="overlay-container">
     <div class="screen-wrap">
       <div class="teams-header">
-        <!-- 青側：チーム名の左側にロゴ -->
+        <!-- 青側：ロゴ（左）→ チーム名 → 取得ラウンド数（右） -->
         <div class="team-title blue">
           <img id="logo-blue-display" class="team-header-logo" src="" alt="" style="display:none;" onerror="handleLogoError(this)">
           <span id="name-blue-display">東京TECH B</span>
+          <span id="score-blue-display" class="team-score blue">13</span>
         </div>
-        <!-- 赤側：チーム名の右側にロゴ -->
+        <!-- 赤側：取得ラウンド数（左）→ チーム名 → ロゴ（右） -->
         <div class="team-title red">
+          <span id="score-red-display" class="team-score red">9</span>
           <span id="name-red-display">名古屋TECH B</span>
           <img id="logo-red-display" class="team-header-logo" src="" alt="" style="display:none;" onerror="handleLogoError(this)">
         </div>
@@ -557,7 +573,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v31";
+    const STORAGE_KEY = "val_result_clean_v32";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
@@ -652,11 +668,49 @@
       return `<input type="text" id="name-input-${id}" value="${defaultName}" oninput="onUserEdit()">`;
     }
 
+    function populateScoreDropdowns() {
+      ['blue', 'red'].forEach(side => {
+        const sel = document.getElementById(`select-${side}-score`);
+        if (!sel) return;
+        let html = '<option value="">-- 選択 --</option>';
+        for (let n = 0; n <= 24; n++) {
+          html += `<option value="${n}">${n}</option>`;
+        }
+        sel.innerHTML = html;
+        const currentVal = document.getElementById(`team-${side}-score`).value;
+        if (Array.from(sel.options).some(o => o.value === currentVal)) {
+          sel.value = currentVal;
+        }
+      });
+    }
+
+    function onScoreSelect(side) {
+      const sel = document.getElementById(`select-${side}-score`);
+      const input = document.getElementById(`team-${side}-score`);
+      if (sel.value !== "") {
+        input.value = sel.value;
+        onUserEdit();
+      }
+    }
+
+    function onScoreInput(side) {
+      const sel = document.getElementById(`select-${side}-score`);
+      const input = document.getElementById(`team-${side}-score`);
+      if (Array.from(sel.options).some(o => o.value === input.value)) {
+        sel.value = input.value;
+      } else {
+        sel.value = "";
+      }
+      onUserEdit();
+    }
+
     function init() {
       const baseUrl = window.location.origin + window.location.pathname;
       const obsUrl = `${baseUrl}?obs`;
       const obsInput = document.getElementById('obs-sync-url');
       if (obsInput) obsInput.value = obsUrl;
+
+      populateScoreDropdowns();
 
       ['blue', 'red'].forEach(side => {
         const ctrl = document.getElementById(`${side}-controls`);
@@ -793,8 +847,10 @@
     function buildPayload() {
       const mapVal = document.getElementById('map-select').value;
       const blueName = document.getElementById('team-blue-name').value;
+      const blueScore = document.getElementById('team-blue-score').value;
       const blueLogo = document.getElementById('team-blue-logo').value;
       const redName = document.getElementById('team-red-name').value;
+      const redScore = document.getElementById('team-red-score').value;
       const redLogo = document.getElementById('team-red-logo').value;
 
       const payload = {
@@ -806,7 +862,14 @@
           red: document.getElementById('select-team-red-preset').value
         },
         map: mapVal,
-        teams: { blue: blueName, blueLogo: blueLogo, red: redName, redLogo: redLogo },
+        teams: {
+          blue: blueName,
+          blueScore: blueScore,
+          blueLogo: blueLogo,
+          red: redName,
+          redScore: redScore,
+          redLogo: redLogo
+        },
         players: {}
       };
 
@@ -844,13 +907,32 @@
         if (blueNameEl && (isSelf || document.activeElement !== blueNameEl) && blueNameEl.value !== data.teams.blue) {
           blueNameEl.value = data.teams.blue || '';
         }
+        const blueScoreVal = data.teams.blueScore !== undefined ? data.teams.blueScore : '13';
+        const blueScoreEl = document.getElementById('team-blue-score');
+        if (blueScoreEl && (isSelf || document.activeElement !== blueScoreEl) && blueScoreEl.value !== blueScoreVal) {
+          blueScoreEl.value = blueScoreVal;
+        }
+        const blueScoreSel = document.getElementById('select-blue-score');
+        if (blueScoreSel) {
+          blueScoreSel.value = Array.from(blueScoreSel.options).some(o => o.value === blueScoreVal) ? blueScoreVal : '';
+        }
         const blueLogoEl = document.getElementById('team-blue-logo');
         if (blueLogoEl && (isSelf || document.activeElement !== blueLogoEl) && blueLogoEl.value !== (data.teams.blueLogo || '')) {
           blueLogoEl.value = data.teams.blueLogo || '';
         }
+
         const redNameEl = document.getElementById('team-red-name');
         if (redNameEl && (isSelf || document.activeElement !== redNameEl) && redNameEl.value !== data.teams.red) {
           redNameEl.value = data.teams.red || '';
+        }
+        const redScoreVal = data.teams.redScore !== undefined ? data.teams.redScore : '9';
+        const redScoreEl = document.getElementById('team-red-score');
+        if (redScoreEl && (isSelf || document.activeElement !== redScoreEl) && redScoreEl.value !== redScoreVal) {
+          redScoreEl.value = redScoreVal;
+        }
+        const redScoreSel = document.getElementById('select-red-score');
+        if (redScoreSel) {
+          redScoreSel.value = Array.from(redScoreSel.options).some(o => o.value === redScoreVal) ? redScoreVal : '';
         }
         const redLogoEl = document.getElementById('team-red-logo');
         if (redLogoEl && (isSelf || document.activeElement !== redLogoEl) && redLogoEl.value !== (data.teams.redLogo || '')) {
@@ -858,7 +940,9 @@
         }
 
         document.getElementById('name-blue-display').innerText = data.teams.blue || '';
+        document.getElementById('score-blue-display').innerText = blueScoreVal;
         document.getElementById('name-red-display').innerText = data.teams.red || '';
+        document.getElementById('score-red-display').innerText = redScoreVal;
 
         updateLogoDisplay('blue', data.teams.blueLogo || '');
         updateLogoDisplay('red', data.teams.redLogo || '');
