@@ -402,7 +402,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v32 ラウンド数追加版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v33 選手選択式版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -573,7 +573,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v32";
+    const STORAGE_KEY = "val_result_clean_v33";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
@@ -664,8 +664,66 @@
       return html;
     }
 
-    function createPlayerInputHTML(id, defaultName) {
-      return `<input type="text" id="name-input-${id}" value="${defaultName}" oninput="onUserEdit()">`;
+    function createPlayerSelectHTML(id, defaultName) {
+      let html = `<select id="name-select-${id}" onchange="onUserEdit()">`;
+      for (let n = 1; n <= 5; n++) {
+        const pName = `Player ${n}`;
+        const sel = (pName === defaultName) ? 'selected' : '';
+        html += `<option value="${pName}" ${sel}>${pName}</option>`;
+      }
+      html += `</select>`;
+      return html;
+    }
+
+    function buildPlayerOptionsHTML(side) {
+      let html = '';
+      const teamSelect = document.getElementById(`select-team-${side}-preset`);
+      const selectedIdx = teamSelect ? teamSelect.value : "";
+
+      if (loadedTeamsData.length > 0) {
+        if (selectedIdx !== "" && loadedTeamsData[selectedIdx]) {
+          const mainTeam = loadedTeamsData[selectedIdx];
+          if (mainTeam.players && mainTeam.players.length > 0) {
+            html += `<optgroup label="★ ${mainTeam.teamName}">`;
+            mainTeam.players.forEach(p => {
+              html += `<option value="${p}">${p}</option>`;
+            });
+            html += `</optgroup>`;
+          }
+        }
+
+        loadedTeamsData.forEach((team, idx) => {
+          if (String(idx) === String(selectedIdx)) return;
+          if (team.players && team.players.length > 0) {
+            html += `<optgroup label="${team.teamName}">`;
+            team.players.forEach(p => {
+              html += `<option value="${p}">${p}</option>`;
+            });
+            html += `</optgroup>`;
+          }
+        });
+      }
+
+      if (!html) {
+        for (let n = 1; n <= 5; n++) {
+          html += `<option value="Player ${n}">Player ${n}</option>`;
+        }
+      }
+      return html;
+    }
+
+    function updatePlayerDropdowns(side) {
+      const optionsHTML = buildPlayerOptionsHTML(side);
+      for (let i = 1; i <= 5; i++) {
+        const id = `${side}-${i}`;
+        const sel = document.getElementById(`name-select-${id}`);
+        if (!sel) continue;
+        const prevVal = sel.value;
+        sel.innerHTML = optionsHTML;
+        if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+          sel.value = prevVal;
+        }
+      }
     }
 
     function populateScoreDropdowns() {
@@ -726,8 +784,8 @@
           ctrl.innerHTML += `
             <div class="ctrl-row">
               <span class="lbl-sm" style="font-weight:bold; color:${titleColor};">${side.toUpperCase()} ${roleText}</span>
-              <div class="lbl-sm">選手名入力</div>
-              ${createPlayerInputHTML(id, defName)}
+              <div class="lbl-sm">選手選択</div>
+              ${createPlayerSelectHTML(id, defName)}
               <div class="lbl-sm" style="margin-top:2px;">エージェント</div>
               ${createAgentSelectHTML(id, defAgent)}
               <div class="ctrl-grid" style="margin-top:4px;">
@@ -876,7 +934,7 @@
       for (let i = 1; i <= 5; i++) {
         ['blue', 'red'].forEach(side => {
           const id = `${side}-${i}`;
-          const nameEl = document.getElementById(`name-input-${id}`);
+          const nameEl = document.getElementById(`name-select-${id}`);
           const playerName = nameEl ? nameEl.value : `Player ${i}`;
           const agent = document.getElementById(`agent-${id}`).value;
           const kda = document.getElementById(`kda-${id}`).value;
@@ -948,14 +1006,31 @@
         updateLogoDisplay('red', data.teams.redLogo || '');
       }
 
-      if (data.loadedTeamsData && loadedTeamsData.length === 0 && data.loadedTeamsData.length > 0) {
-        loadedTeamsData = data.loadedTeamsData;
-        updateTeamDropdowns();
+      if (data.loadedTeamsData && data.loadedTeamsData.length > 0) {
+        const needUpdate = loadedTeamsData.length === 0;
+        if (needUpdate) {
+          loadedTeamsData = data.loadedTeamsData;
+          updateTeamDropdowns();
+        }
         if (data.selectedPresets) {
           const bp = document.getElementById('select-team-blue-preset');
-          if (bp && (isSelf || document.activeElement !== bp) && data.selectedPresets.blue) bp.value = data.selectedPresets.blue;
+          if (bp && (isSelf || document.activeElement !== bp) && data.selectedPresets.blue !== undefined && bp.value !== data.selectedPresets.blue) {
+            bp.value = data.selectedPresets.blue;
+            updatePlayerDropdowns('blue');
+          } else if (needUpdate) {
+            updatePlayerDropdowns('blue');
+          }
+
           const rp = document.getElementById('select-team-red-preset');
-          if (rp && (isSelf || document.activeElement !== rp) && data.selectedPresets.red) rp.value = data.selectedPresets.red;
+          if (rp && (isSelf || document.activeElement !== rp) && data.selectedPresets.red !== undefined && rp.value !== data.selectedPresets.red) {
+            rp.value = data.selectedPresets.red;
+            updatePlayerDropdowns('red');
+          } else if (needUpdate) {
+            updatePlayerDropdowns('red');
+          }
+        } else if (needUpdate) {
+          updatePlayerDropdowns('blue');
+          updatePlayerDropdowns('red');
         }
       }
 
@@ -972,9 +1047,17 @@
           const isMvp = id.endsWith('-1');
           const pmsVal = p.pms !== undefined ? p.pms : (p.acs || '');
 
-          const nameEl = document.getElementById(`name-input-${id}`);
-          if (nameEl && (isSelf || document.activeElement !== nameEl) && nameEl.value !== p.playerName) {
-            nameEl.value = p.playerName;
+          const nameEl = document.getElementById(`name-select-${id}`);
+          if (nameEl && (isSelf || document.activeElement !== nameEl) && p.playerName) {
+            if (!Array.from(nameEl.options).some(o => o.value === p.playerName)) {
+              const opt = document.createElement('option');
+              opt.value = p.playerName;
+              opt.text = p.playerName;
+              nameEl.appendChild(opt);
+            }
+            if (nameEl.value !== p.playerName) {
+              nameEl.value = p.playerName;
+            }
           }
 
           const agentEl = document.getElementById(`agent-${id}`);
@@ -1068,6 +1151,8 @@
           });
 
           updateTeamDropdowns();
+          updatePlayerDropdowns('blue');
+          updatePlayerDropdowns('red');
           onUserEdit();
           alert(`${loadedTeamsData.length} 件のチーム情報を読み込みました！`);
         })
@@ -1091,21 +1176,22 @@
     function applyTeamPreset(side) {
       const select = document.getElementById(`select-team-${side}-preset`);
       const idx = select.value;
-      if (idx === "") return;
+      if (idx === "") {
+        updatePlayerDropdowns(side);
+        return;
+      }
 
       const team = loadedTeamsData[idx];
       document.getElementById(`team-${side}-name`).value = team.teamName;
       document.getElementById(`team-${side}-logo`).value = team.teamLogo || "";
 
+      updatePlayerDropdowns(side);
+
       for (let i = 1; i <= 5; i++) {
         const id = `${side}-${i}`;
-        const nameInput = document.getElementById(`name-input-${id}`);
-        if (nameInput) {
-          if (team.players && team.players[i - 1]) {
-            nameInput.value = team.players[i - 1];
-          } else {
-            nameInput.value = `Player ${i}`;
-          }
+        const nameSelect = document.getElementById(`name-select-${id}`);
+        if (nameSelect && team.players && team.players[i - 1]) {
+          nameSelect.value = team.players[i - 1];
         }
       }
       onUserEdit();
@@ -1114,6 +1200,8 @@
     function loadFromStorage() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (!saved) {
+        updatePlayerDropdowns('blue');
+        updatePlayerDropdowns('red');
         onUserEdit();
         return;
       }
@@ -1128,6 +1216,8 @@
           if (data.selectedPresets.blue) document.getElementById('select-team-blue-preset').value = data.selectedPresets.blue;
           if (data.selectedPresets.red) document.getElementById('select-team-red-preset').value = data.selectedPresets.red;
         }
+        updatePlayerDropdowns('blue');
+        updatePlayerDropdowns('red');
         renderPayload(data, true);
       } catch (e) {}
     }
