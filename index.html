@@ -194,7 +194,7 @@
       filter: drop-shadow(0 3px 8px rgba(0,0,0,0.9));
     }
 
-    /* 中央ラベル（左右の数値と高さ42px・間隔12px・開始位置189pxで完全一致） */
+    /* MVP中央ラベル（左右の数値と高さ42px・間隔12px・開始位置189pxで完全一致） */
     .center-metrics {
       position: absolute;
       left: 50%;
@@ -302,24 +302,56 @@
       text-shadow: 0 3px 10px rgba(0,0,0,0.95), 0 0 18px rgba(0,0,0,0.95);
     }
 
+    /* 通常メンバーセクション（中央にKD・PMSラベル列を追加し、高さを完全一致） */
     .members-section {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 140px 1fr;
       background: transparent;
       z-index: 2;
       padding: 15px 40px;
-      justify-items: center;
+      align-items: stretch;
     }
     .members-col {
       width: 100%;
-      max-width: 720px;
+      max-width: 650px;
       display: flex;
       flex-direction: column;
       justify-content: space-around;
     }
-    .members-col.blue { padding-right: 25px; }
-    .members-col.red { padding-left: 25px; }
+    .members-col.blue { justify-self: end; padding-right: 15px; }
+    .members-col.red { justify-self: start; padding-left: 15px; }
+
+    .members-metrics-col {
+      width: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .member-metric-row {
+      height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+    }
+    .member-metric-spacer {
+      height: 24px;
+    }
+    .member-metric-item {
+      font-size: 15px;
+      font-weight: 900;
+      color: #e2e8f0;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.95);
+    }
 
     .member-row {
       display: flex;
@@ -350,7 +382,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      min-width: 210px;
+      min-width: 180px;
     }
     .members-col.blue .member-info { align-items: flex-start; }
     .members-col.red .member-info { align-items: flex-end; text-align: right; }
@@ -359,6 +391,9 @@
       font-size: 20px;
       font-weight: bold;
       color: #e2e8f0;
+      height: 24px;
+      display: flex;
+      align-items: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -402,7 +437,7 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v33 選手選択式版)</h3>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v34 メンバーKD/PMS追加版)</h3>
     <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
@@ -535,6 +570,7 @@
       <!-- 通常メンバーセクション -->
       <div class="members-section">
         <div id="blue-members-col" class="members-col blue"></div>
+        <div id="center-members-col" class="members-metrics-col"></div>
         <div id="red-members-col" class="members-col red"></div>
       </div>
 
@@ -573,7 +609,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v33";
+    const STORAGE_KEY = "val_result_clean_v34";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
@@ -769,6 +805,16 @@
       if (obsInput) obsInput.value = obsUrl;
 
       populateScoreDropdowns();
+
+      const centerMembersCol = document.getElementById('center-members-col');
+      for (let i = 2; i <= 5; i++) {
+        centerMembersCol.innerHTML += `
+          <div class="member-metric-row">
+            <div class="member-metric-spacer"></div>
+            <div class="member-metric-item">KD</div>
+            <div class="member-metric-item">PMS</div>
+          </div>`;
+      }
 
       ['blue', 'red'].forEach(side => {
         const ctrl = document.getElementById(`${side}-controls`);
