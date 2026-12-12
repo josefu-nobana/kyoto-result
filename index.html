@@ -82,9 +82,66 @@
       margin-bottom: 6px;
       border-left: 3px solid rgba(255,255,255,0.2);
     }
-    .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+    .ctrl-row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .swap-btn-group {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-swap {
+      background: #2c3e50;
+      color: #e2e8f0;
+      border: 1px solid #4a607a;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .btn-swap:hover:not(:disabled) {
+      background: #3d566e;
+      color: #fff;
+    }
+    .btn-swap:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .ctrl-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; align-items: end; }
     .ctrl-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lbl-sm { font-size: 10px; color: #aaa; }
+
+    .kd-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .kd-group input {
+      text-align: center;
+      padding: 6px 4px;
+      min-width: 0;
+    }
+    .kd-group input::-webkit-outer-spin-button,
+    .kd-group input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .kd-group input[type=number] {
+      -moz-appearance: textfield;
+    }
+    .kd-slash {
+      color: #e2e8f0;
+      font-weight: bold;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
 
     input, select {
       padding: 6px;
@@ -118,6 +175,25 @@
     }
     .btn-copy:hover { background: #8e44ad; }
 
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .btn-reset-stats {
+      background: #e67e22;
+      color: white;
+      border: none;
+      padding: 8px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-reset-stats:hover { background: #d35400; }
+
     .btn-reset {
       background: #e74c3c;
       color: white;
@@ -128,6 +204,7 @@
       cursor: pointer;
       width: 100%;
     }
+    .btn-reset:hover { background: #c0392b; }
 
     .sync-status {
       font-size: 11px;
@@ -437,8 +514,11 @@
   <button id="toggle-btn" onclick="togglePanel()">⚙️ 管理パネル 開閉</button>
 
   <div id="admin-panel">
-    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v34 メンバーKD/PMS追加版)</h3>
-    <div style="margin-bottom: 8px;"><button class="btn-reset" onclick="resetAllState()">全リセット</button></div>
+    <h3 style="margin: 0 0 8px 0; color: #ff4655; font-size: 14px;">VALORANT リザルト設定 (v37 上下入れ替えボタン追加版)</h3>
+    <div class="btn-row">
+      <button class="btn-reset-stats" onclick="resetStatsToZero()">スタッツのみ0リセット</button>
+      <button class="btn-reset" onclick="resetAllState()">全リセット</button>
+    </div>
 
     <div class="sec-title t-sync">📡 OBSリアルタイム同期 URL</div>
     <div class="ctrl-box">
@@ -609,7 +689,7 @@
       ]}
     ];
 
-    const STORAGE_KEY = "val_result_clean_v34";
+    const STORAGE_KEY = "val_result_clean_v35";
     const TOPIC_URL = "https://ntfy.sh/josefu_val_overlay_2026_secret_result";
     
     let loadedTeamsData = [];
@@ -623,6 +703,33 @@
       const style = document.createElement('style');
       style.innerHTML = '#admin-panel, #toggle-btn { display: none !important; }';
       document.head.appendChild(style);
+    }
+
+    function ensureSelectOption(sel, value) {
+      if (!sel || value === undefined || value === null || value === '') return;
+      if (!Array.from(sel.options).some(o => o.value === value)) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.text = value;
+        sel.appendChild(opt);
+      }
+    }
+
+    function extractKD(p) {
+      if (p.k !== undefined || p.d !== undefined) {
+        return {
+          k: p.k !== undefined ? String(p.k) : '',
+          d: p.d !== undefined ? String(p.d) : ''
+        };
+      }
+      if (p.kda !== undefined && p.kda !== null) {
+        const parts = String(p.kda).split('/');
+        return {
+          k: (parts[0] || '').trim(),
+          d: (parts[1] || '').trim()
+        };
+      }
+      return { k: '', d: '' };
     }
 
     function formatLogoUrl(rawUrl) {
@@ -798,6 +905,40 @@
       onUserEdit();
     }
 
+    function swapPlayerSlots(side, idxA, idxB) {
+      if (idxA < 1 || idxA > 5 || idxB < 1 || idxB > 5) return;
+      const idA = `${side}-${idxA}`;
+      const idB = `${side}-${idxB}`;
+
+      const fields = [
+        { prefix: 'name-select', isSelect: true },
+        { prefix: 'agent', isSelect: false },
+        { prefix: 'k', isSelect: false },
+        { prefix: 'd', isSelect: false },
+        { prefix: 'pms', isSelect: false },
+        { prefix: 'fk', isSelect: false }
+      ];
+
+      fields.forEach(({ prefix, isSelect }) => {
+        const elA = document.getElementById(`${prefix}-${idA}`);
+        const elB = document.getElementById(`${prefix}-${idB}`);
+        if (!elA || !elB) return;
+
+        const valA = elA.value;
+        const valB = elB.value;
+
+        if (isSelect) {
+          ensureSelectOption(elA, valB);
+          ensureSelectOption(elB, valA);
+        }
+
+        elA.value = valB;
+        elB.value = valA;
+      });
+
+      onUserEdit();
+    }
+
     function init() {
       const baseUrl = window.location.origin + window.location.pathname;
       const obsUrl = `${baseUrl}?obs`;
@@ -829,13 +970,26 @@
 
           ctrl.innerHTML += `
             <div class="ctrl-row">
-              <span class="lbl-sm" style="font-weight:bold; color:${titleColor};">${side.toUpperCase()} ${roleText}</span>
+              <div class="ctrl-row-header">
+                <span class="lbl-sm" style="font-weight:bold; color:${titleColor};">${side.toUpperCase()} ${roleText}</span>
+                <div class="swap-btn-group">
+                  <button type="button" class="btn-swap" aria-label="1つ上の枠と入れ替え" title="1つ上の枠と入れ替え" ${i === 1 ? 'disabled' : `onclick="swapPlayerSlots('${side}', ${i}, ${i - 1})"`}>▲</button>
+                  <button type="button" class="btn-swap" aria-label="1つ下の枠と入れ替え" title="1つ下の枠と入れ替え" ${i === 5 ? 'disabled' : `onclick="swapPlayerSlots('${side}', ${i}, ${i + 1})"`}>▼</button>
+                </div>
+              </div>
               <div class="lbl-sm">選手選択</div>
               ${createPlayerSelectHTML(id, defName)}
               <div class="lbl-sm" style="margin-top:2px;">エージェント</div>
               ${createAgentSelectHTML(id, defAgent)}
               <div class="ctrl-grid" style="margin-top:4px;">
-                <div><div class="lbl-sm">KD</div><input type="text" id="kda-${id}" value="${i===1?'23 / 13':'5 / 16'}" oninput="onUserEdit()"></div>
+                <div>
+                  <div class="lbl-sm">K / D</div>
+                  <div class="kd-group">
+                    <input type="number" id="k-${id}" min="0" value="${i===1?'23':'5'}" oninput="onUserEdit()">
+                    <span class="kd-slash">/</span>
+                    <input type="number" id="d-${id}" min="0" value="${i===1?'13':'16'}" oninput="onUserEdit()">
+                  </div>
+                </div>
                 <div><div class="lbl-sm">PMS</div><input type="number" id="pms-${id}" value="${i===1?'340':'104'}" oninput="onUserEdit()"></div>
                 <div><div class="lbl-sm">FK ${i===1?'(MVP)':'(-)'}</div><input type="number" id="fk-${id}" value="${i===1?'5':'0'}" ${i>1?'disabled':''} oninput="onUserEdit()"></div>
               </div>
@@ -983,10 +1137,12 @@
           const nameEl = document.getElementById(`name-select-${id}`);
           const playerName = nameEl ? nameEl.value : `Player ${i}`;
           const agent = document.getElementById(`agent-${id}`).value;
-          const kda = document.getElementById(`kda-${id}`).value;
+          const k = document.getElementById(`k-${id}`).value;
+          const d = document.getElementById(`d-${id}`).value;
+          const kda = `${k} / ${d}`;
           const pms = document.getElementById(`pms-${id}`).value;
           const fk = document.getElementById(`fk-${id}`).value;
-          payload.players[id] = { playerName, agent, kda, pms, fk };
+          payload.players[id] = { playerName, agent, k, d, kda, pms, fk };
         });
       }
       return payload;
@@ -1091,16 +1247,13 @@
         Object.keys(data.players).forEach(id => {
           const p = data.players[id];
           const isMvp = id.endsWith('-1');
-          const pmsVal = p.pms !== undefined ? p.pms : (p.acs || '');
+          const kd = extractKD(p);
+          const pmsVal = p.pms !== undefined ? String(p.pms) : (p.acs !== undefined ? String(p.acs) : '');
+          const fkVal = p.fk !== undefined ? String(p.fk) : '0';
 
           const nameEl = document.getElementById(`name-select-${id}`);
           if (nameEl && (isSelf || document.activeElement !== nameEl) && p.playerName) {
-            if (!Array.from(nameEl.options).some(o => o.value === p.playerName)) {
-              const opt = document.createElement('option');
-              opt.value = p.playerName;
-              opt.text = p.playerName;
-              nameEl.appendChild(opt);
-            }
+            ensureSelectOption(nameEl, p.playerName);
             if (nameEl.value !== p.playerName) {
               nameEl.value = p.playerName;
             }
@@ -1111,9 +1264,14 @@
             agentEl.value = p.agent;
           }
 
-          const kdaEl = document.getElementById(`kda-${id}`);
-          if (kdaEl && (isSelf || document.activeElement !== kdaEl) && kdaEl.value !== p.kda) {
-            kdaEl.value = p.kda;
+          const kEl = document.getElementById(`k-${id}`);
+          if (kEl && (isSelf || document.activeElement !== kEl) && kEl.value !== kd.k) {
+            kEl.value = kd.k;
+          }
+
+          const dEl = document.getElementById(`d-${id}`);
+          if (dEl && (isSelf || document.activeElement !== dEl) && dEl.value !== kd.d) {
+            dEl.value = kd.d;
           }
 
           const pmsEl = document.getElementById(`pms-${id}`);
@@ -1121,25 +1279,23 @@
             pmsEl.value = pmsVal;
           }
 
-          if (isMvp) {
-            const fkEl = document.getElementById(`fk-${id}`);
-            if (fkEl && (isSelf || document.activeElement !== fkEl) && fkEl.value !== p.fk) {
-              fkEl.value = p.fk;
-            }
+          const fkEl = document.getElementById(`fk-${id}`);
+          if (fkEl && (isSelf || document.activeElement !== fkEl) && fkEl.value !== fkVal) {
+            fkEl.value = fkVal;
           }
 
           setAgentImage(document.getElementById(`img-${id}`), p.agent);
           document.getElementById(`name-disp-${id}`).innerText = p.playerName;
 
           const kdaDisp = document.getElementById(`kda-disp-${id}`);
-          if (kdaDisp) kdaDisp.innerText = p.kda;
+          if (kdaDisp) kdaDisp.innerText = `${kd.k} / ${kd.d}`;
 
           const pmsDisp = document.getElementById(`pms-disp-${id}`);
           if (pmsDisp) pmsDisp.innerText = pmsVal;
 
           if (isMvp) {
             const fkDisp = document.getElementById(`fk-disp-${id}`);
-            if (fkDisp) fkDisp.innerText = p.fk;
+            if (fkDisp) fkDisp.innerText = fkVal;
           }
         });
       }
@@ -1239,6 +1395,26 @@
         if (nameSelect && team.players && team.players[i - 1]) {
           nameSelect.value = team.players[i - 1];
         }
+      }
+      onUserEdit();
+    }
+
+    function resetStatsToZero() {
+      if (!confirm("チーム設定・選手名・エージェントは残したまま、全選手のK・D・PMS・FKを0にリセットしますか？")) {
+        return;
+      }
+      for (let i = 1; i <= 5; i++) {
+        ['blue', 'red'].forEach(side => {
+          const id = `${side}-${i}`;
+          const kEl = document.getElementById(`k-${id}`);
+          const dEl = document.getElementById(`d-${id}`);
+          const pmsEl = document.getElementById(`pms-${id}`);
+          const fkEl = document.getElementById(`fk-${id}`);
+          if (kEl) kEl.value = '0';
+          if (dEl) dEl.value = '0';
+          if (pmsEl) pmsEl.value = '0';
+          if (fkEl) fkEl.value = '0';
+        });
       }
       onUserEdit();
     }
